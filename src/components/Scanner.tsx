@@ -104,7 +104,11 @@ async function saveScan(
   }
 }
 
-export default function Scanner() {
+export interface ScannerProps {
+  onScanComplete?: (res: PredictResponse, fileName: string) => void;
+}
+
+export default function Scanner({ onScanComplete }: ScannerProps = {}) {
   const [model, setModel] = useState<ModelChoice>("yolo");
   const [mode, setMode] = useState<"upload" | "camera">("upload");
   const [demoCase, setDemoCase] = useState<DemoCase>("defect");
@@ -221,6 +225,7 @@ export default function Scanner() {
         });
         if (ctrl.signal.aborted) return;
         setResult(r);
+        onScanComplete?.(r, file.name);
         if (server.kind !== "ready") void checkServer();
         void saveScan(r, "upload", file.name).then((saved) => {
           setDbState(saved);
@@ -236,7 +241,7 @@ export default function Scanner() {
         }
       }
     },
-    [model, onWaiting, server.kind, checkServer, isDemo, demoCase],
+    [model, onWaiting, server.kind, checkServer, isDemo, demoCase, onScanComplete],
   );
 
   const handleModelSelect = (nextModel: ModelChoice) => {
@@ -466,8 +471,9 @@ export default function Scanner() {
               )}
               {busy && (
                 <div className={styles.overlay} role="status">
+                  <div className={styles.laserBeam} aria-hidden />
                   <span className={styles.spinner} />
-                  <span>{wakeMsg ?? "Menganalisis…"}</span>
+                  <span>{wakeMsg ?? "Memindai serat kain dengan YOLO11m…"}</span>
                 </div>
               )}
             </label>

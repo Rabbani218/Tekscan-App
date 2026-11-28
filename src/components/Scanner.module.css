@@ -206,6 +206,23 @@
   animation: spin 0.8s linear infinite;
 }
 
+@keyframes scanLaser {
+  0% { top: 0%; opacity: 0.9; }
+  50% { top: 96%; opacity: 1; }
+  100% { top: 0%; opacity: 0.9; }
+}
+
+.laserBeam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 25%, #818cf8 50%, #e879f9 75%, transparent 100%);
+  box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.75);
+  animation: scanLaser 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
