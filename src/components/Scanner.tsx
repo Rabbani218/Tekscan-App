@@ -361,7 +361,7 @@ export default function Scanner({ onScanComplete }: ScannerProps = {}) {
       )}
 
       <div className={styles.topBar}>
-        <ServerBadge server={server} onRetry={checkServer} />
+        <ServerBadge server={server} selectedModel={model} onRetry={checkServer} />
       </div>
 
       {/* KONTROL KASUS UJI DEMO */}
@@ -409,20 +409,84 @@ export default function Scanner({ onScanComplete }: ScannerProps = {}) {
 
         <fieldset className={styles.models} disabled={cameraOn || busy}>
           <legend>Model</legend>
-          {MODEL_OPTIONS.map((o) => (
-            <label key={o.value} className={`${styles.modelCard} ${model === o.value ? styles.modelActive : ""}`}>
-              <input id={`model-${o.value}`} type="radio" name="model" value={o.value} checked={model === o.value} onChange={() => handleModelSelect(o.value)} />
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                <span className={styles.modelName}>{o.label}</span>
-                {o.badge && (
-                  <span style={{ fontSize: "0.65rem", padding: "2px 6px", borderRadius: "4px", background: model === o.value ? "#dbeafe" : "#f1f5f9", color: model === o.value ? "#1e40af" : "#475569", fontWeight: 600 }}>
-                    {o.badge}
+          {MODEL_OPTIONS.map((o) => {
+            const isSelected = model === o.value;
+            const isEngineActive =
+              isSelected || (model === "both" && (o.value === "yolo" || o.value === "resnet"));
+
+            const badgeText = isSelected
+              ? o.value === "both"
+                ? "● Komparasi Aktif"
+                : "● Aktif"
+              : isEngineActive
+                ? "● Aktif (Komparasi)"
+                : "○ Nonaktif";
+
+            const badgeBg = isSelected
+              ? o.value === "resnet"
+                ? "linear-gradient(135deg, #059669 0%, #10b981 100%)"
+                : o.value === "both"
+                  ? "linear-gradient(135deg, #4f46e5 0%, #9333ea 100%)"
+                  : "linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)"
+              : isEngineActive
+                ? "#e0e7ff"
+                : "#f1f5f9";
+
+            const badgeColor = isSelected ? "#ffffff" : isEngineActive ? "#3730a3" : "#94a3b8";
+
+            return (
+              <label
+                key={o.value}
+                className={`${styles.modelCard} ${isSelected ? styles.modelActive : ""}`}
+                style={{
+                  opacity: isEngineActive ? 1 : 0.56,
+                  borderColor: isSelected
+                    ? o.value === "resnet"
+                      ? "#10b981"
+                      : o.value === "both"
+                        ? "#7c3aed"
+                        : "#2563eb"
+                    : isEngineActive
+                      ? "#a5b4fc"
+                      : "#e2e8f0",
+                  background: isSelected
+                    ? o.value === "resnet"
+                      ? "linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%)"
+                      : o.value === "both"
+                        ? "linear-gradient(135deg, #f5f3ff 0%, #ffffff 100%)"
+                        : "linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)"
+                    : "#ffffff",
+                  transition: "all 0.22s ease",
+                }}
+              >
+                <input
+                  id={`model-${o.value}`}
+                  type="radio"
+                  name="model"
+                  value={o.value}
+                  checked={isSelected}
+                  onChange={() => handleModelSelect(o.value)}
+                />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <span className={styles.modelName}>{o.label}</span>
+                  <span
+                    style={{
+                      fontSize: "0.66rem",
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: badgeBg,
+                      color: badgeColor,
+                      fontWeight: 700,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {badgeText}
                   </span>
-                )}
-              </div>
-              <span className={styles.modelHint}>{o.hint}</span>
-            </label>
-          ))}
+                </div>
+                <span className={styles.modelHint}>{o.hint}</span>
+              </label>
+            );
+          })}
         </fieldset>
       </div>
 
@@ -975,7 +1039,15 @@ export default function Scanner({ onScanComplete }: ScannerProps = {}) {
   );
 }
 
-function ServerBadge({ server, onRetry }: { server: ServerState; onRetry: () => void }) {
+function ServerBadge({
+  server,
+  selectedModel,
+  onRetry,
+}: {
+  server: ServerState;
+  selectedModel: ModelChoice;
+  onRetry: () => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const activeUrl = getApiUrl();
@@ -991,8 +1063,13 @@ function ServerBadge({ server, onRetry }: { server: ServerState; onRetry: () => 
       text = "Server Siap (MODE DEMO)";
     } else {
       cls = styles.badgeReady;
-      const m = [server.info.models.yolo && "YOLO11m", server.info.models.resnet && "ResNet50"].filter(Boolean).join(" + ");
-      text = `Server siap · ${m}`;
+      const activeModeLabel =
+        selectedModel === "yolo"
+          ? "YOLO11m Aktif (ResNet50 Nonaktif)"
+          : selectedModel === "resnet"
+            ? "ResNet50 Aktif (YOLO11m Nonaktif)"
+            : "YOLO11m + ResNet50 Aktif (Komparasi)";
+      text = `Server siap · ${activeModeLabel}`;
     }
   } else if (server.kind === "down") {
     cls = styles.badgeDown;
