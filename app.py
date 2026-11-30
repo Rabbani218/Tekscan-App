@@ -277,13 +277,25 @@ class TekscanController:
             "uvicorn",
             "main:app",
             "--host",
-            "127.0.0.1",
+            "0.0.0.0",
             "--port",
             str(port),
             "--app-dir",
             str(BACKEND_DIR),
         ]
-        self.log(f"Meluncurkan Backend FastAPI (Mode={chosen_mode.upper()}) pada port {port}...", "BACKEND")
+        try:
+            import socket
+            s_lan = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s_lan.connect(("8.8.8.8", 80))
+            lan_ip = s_lan.getsockname()[0]
+            s_lan.close()
+        except Exception:
+            lan_ip = "127.0.0.1"
+        self.log(
+            f"Meluncurkan Backend FastAPI (Mode={chosen_mode.upper()}) pada 0.0.0.0:{port} "
+            f"(Akses LAN perangkat lain: http://{lan_ip}:{port})...",
+            "BACKEND",
+        )
         try:
             self.backend_proc = subprocess.Popen(
                 cmd,
